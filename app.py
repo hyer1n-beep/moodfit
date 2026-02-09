@@ -162,13 +162,26 @@ def csv_join(xs: List[str]) -> str:
     return ",".join([x.strip() for x in xs if x and x.strip()])
 
 
-def cloth_label(r: sqlite3.Row) -> str:
-    parts = [f"#{r['id']}", r["name"] or "(이름없음)", f"({r['category']})"]
-    if r.get("color"):
-        parts.append(r["color"])
-    if r.get("season"):
-        parts.append(r["season"])
-    return " · ".join(parts)
+def cloth_label(r) -> str:
+    # sqlite3.Row에는 .get()이 없어서 안전하게 []로 접근
+    def val(key: str, default: str = "") -> str:
+        try:
+            v = r[key]
+            return v if v is not None else default
+        except Exception:
+            return default
+
+    parts = [f"#{val('id')}", val("name", "(이름없음)"), f"({val('category')})"]
+    color = val("color", "")
+    season = val("season", "")
+
+    if color:
+        parts.append(color)
+    if season:
+        parts.append(season)
+
+    return " · ".join([p for p in parts if p])
+
 
 
 def wardrobe_brief(rows: List[sqlite3.Row]) -> Dict[str, int]:
@@ -669,3 +682,4 @@ with tab_insight:
 
         st.divider()
         st.info("이 인사이트는 기능 3(상품 추천)을 더 정교하게 만드는 기반 데이터로 사용할 수 있어요. (예: 자주 선택한 스타일 태그로 추천 키워드 강화)")
+
